@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-ALLOWED = {"/", "/index.html", "/app.js", "/chart.js", "/data-client.js", "/style.css", "/data/bootstrap.json", "/data/mpce-454bb0538f74663bffd7.json"}
+ALLOWED = {"/", "/index.html", "/app.js", "/chart.js", "/data-client.js", "/style.css", "/favicon.svg", "/sitemap.xml", "/data/bootstrap.json", "/data/mpce-454bb0538f74663bffd7.json"}
 
 class PreviewHandler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".json": "application/json", ".js": "text/javascript"}
