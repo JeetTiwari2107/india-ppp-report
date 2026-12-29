@@ -13,9 +13,10 @@
   <meta property="og:description" content="Interactive Field Notes interface with invented example observations only; not official statistics.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jeettiwari2107.github.io/india-ppp-report/">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="preload" as="fetch" href="data/bootstrap.json" crossorigin>
   <script defer src="data-client.js"></script>
-  <script defer src="app.js?v=14"></script>
+  <script defer src="app.js?v=16"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to dashboard</a>
@@ -51,9 +52,9 @@
 
   <main id="main" tabindex="-1">
     <section id="overview" class="intro" aria-labelledby="title">
-      <div><h1 id="title">India’s <em>state economies</em></h1><p>Synthetic developer preview. All example observations are invented for demonstrating the interface, not official statistics.</p></div>
+      <div><h1 id="title">State dashboard</h1><p>Synthetic examples only. All figures and ranks are invented.</p></div>
       <div class="intro-actions">
-        <a class="intro-link" href="#rankings">Explore rankings <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2.5v10m-4-4 4 4 4-4"/></svg></a>
+        <a class="intro-link" href="#rankings">Rankings <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2.5v10m-4-4 4 4 4-4"/></svg></a>
       </div>
     </section>
 
@@ -73,7 +74,7 @@
         <span class="period-heading" id="period-stat" aria-live="polite">Observation period</span>
       </div>
       <div class="filters">
-        <label>State or union territory<select id="state" disabled></select></label>
+        <label>State or UT<select id="state" disabled></select></label>
         <label>Indicator<select id="metric" disabled></select></label>
         <label id="year-group" hidden>Year<select id="year"></select></label>
         <label><span id="period-label">Survey or fiscal year</span><select id="period" disabled></select></label>
@@ -130,7 +131,12 @@
           <span id="chart-announcement" class="sr" role="status"></span>
         </div>
         <aside class="observation-evidence" aria-labelledby="evidence-title">
-          <div class="evidence-masthead"><h3 id="evidence-title">The Data Desk</h3></div>
+          <section id="nearby" aria-labelledby="nearby-title" hidden>
+            <h3 id="nearby-title">Nearby ranks</h3>
+            <p>Choose a row to compare on the chart.</p>
+            <div id="nearby-list"></div>
+          </section>
+          <div class="evidence-masthead"><h3 id="evidence-title">Data notes</h3></div>
           <p id="snapshot-date" class="snapshot-date" hidden></p>
           <div id="state-evidence" class="state-evidence" aria-live="polite"></div>
           <p id="observation-date" class="snapshot-date" hidden></p>

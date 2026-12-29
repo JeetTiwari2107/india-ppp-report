@@ -357,7 +357,36 @@ function renderChart() {
   });
 }
 
+// Use the full ranking before table filters, including its original tie ranks.
+function renderNearby(ranks) {
+  const ids = [...ranks.keys()];
+  const index = ids.indexOf(state.geo);
+  $("nearby").hidden = index < 0 || ids.length < 2;
+  const list = $("nearby-list");
+  list.replaceChildren();
+  if ($("nearby").hidden) return;
+  const start = Math.max(0, Math.min(index - 2, ids.length - 5));
+  for (const id of ids.slice(start, start + 5)) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.dataset.compare = id;
+    row.disabled = id === state.geo;
+    const label = placeName(id);
+    const value = format(observation(id).value, state.metric);
+    row.setAttribute("aria-label", (row.disabled ? "Selected " : "Compare with ") + label +
+      ", rank " + ranks.get(id) + ", " + value + " " + getSpec().unit);
+    if (!row.disabled) row.setAttribute("aria-pressed", String(state.peer === id));
+    for (const part of [String(ranks.get(id)), label, value]) {
+      const cell = document.createElement("span");
+      cell.textContent = part;
+      row.append(cell);
+    }
+    list.append(row);
+  }
+}
+
 function renderState(ranks) {
+  renderNearby(ranks);
   const name = placeName(state.geo);
   const record = observation(state.geo);
   const peer = observation(state.peer);
@@ -378,7 +407,7 @@ function renderState(ranks) {
   $("state-unit").textContent = getSpec().unit;
   const rank = ranks.get(state.geo);
   $("state-rank").hidden = !rank;
-  $("state-rank").textContent = rank ? "#" + rank : "";
+  $("state-rank").textContent = rank ? "Rank " + rank + " of " + ranks.size : "";
   const release = record?.meta.canonical_status;
   $("state-status").hidden = !record;
   const advance = /advance estimate/i.test(record?.meta.caveat || "");
@@ -885,6 +914,15 @@ function bind() {
   });
   $("city-peer").addEventListener("change", (event) => { state.cityPeerRank = event.target.value; renderCities(); });
   $("outlook-state").addEventListener("change", (event) => chooseState(event.target.value));
+  $("nearby-list").addEventListener("click", (event) => {
+    const row = event.target.closest("button[data-compare]");
+    if (!row || row.disabled || !dataset || $("comparison").getAttribute("aria-busy") === "true") return;
+    const id = row.dataset.compare;
+    $("peer").value = state.peer === id ? "" : id;
+    $("peer").dispatchEvent(new Event("change"));
+    const next = [...$("nearby-list").children].find(button => button.dataset.compare === id);
+    next?.focus({preventScroll:true});
+  });
   $("peer").addEventListener("change", (event) => { state.peer = event.target.value; if (dataset) renderState(getRankings().ranked); });
   $("swap-states").addEventListener("click", () => {
     if (!dataset || !state.peer) return;
