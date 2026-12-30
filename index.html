@@ -13,10 +13,10 @@
   <meta property="og:description" content="Interactive Field Notes interface with invented example observations only; not official statistics.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jeettiwari2107.github.io/india-ppp-report/">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
   <link rel="preload" as="fetch" href="data/bootstrap.json" crossorigin>
   <script defer src="data-client.js"></script>
-  <script defer src="app.js?v=16"></script>
+  <script defer src="app.js?v=17"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to dashboard</a>
@@ -42,19 +42,20 @@
     </div>
     <nav id="rail-nav" aria-label="Dashboard sections">
       <a class="active" href="#overview" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</a>
-      <a href="#comparison"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 16v-4m5 4V8m5 8V5"/></svg><span class="nav-full">State comparison</span><span class="nav-short">States</span></a>
-      <a href="#cities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9h5v12m0 0V4h8v17M13 8h2m-2 4h2m-2 4h2"/></svg><span class="nav-full">City profiles</span><span class="nav-short">Cities</span></a>
+      <a href="#rankings">Rankings</a>
+      <a id="cities-nav" hidden href="#cities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9h5v12m0 0V4h8v17M13 8h2m-2 4h2m-2 4h2"/></svg><span class="nav-full">City profiles</span><span class="nav-short">Cities</span></a>
       <a id="outlook-nav" href="#outlook" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 6-7m-4 0h4v4"/></svg>Outlook</a>
-      <a class="use-nav" href="#business">Use cases</a>
+
       <a href="#methodology"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M12 7C9 4 6 4 3 5v13c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 2z"/></svg><span class="nav-full">Methodology</span><span class="nav-short">Methods</span></a>
     </nav>
   </header>
 
   <main id="main" tabindex="-1">
-    <section id="overview" class="intro" aria-labelledby="title">
-      <div><h1 id="title">State dashboard</h1><p>Synthetic examples only. All figures and ranks are invented.</p></div>
-      <div class="intro-actions">
-        <a class="intro-link" href="#rankings">Rankings <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2.5v10m-4-4 4 4 4-4"/></svg></a>
+    <div id="overview" class="explore">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Spending across India</h1>
+        <p>Compare 36 states and territories over two years. All values and ranks are fictional.</p>
       </div>
     </section>
 
@@ -66,7 +67,7 @@
     </div>
 
     <section class="controls" aria-label="Dashboard filters">
-      <div class="selector-head">
+      <div class="selector-head" hidden>
         <div class="segments" aria-label="Timeline">
           <button id="annual" type="button" aria-pressed="true" disabled>Years &amp; surveys</button>
           <button id="monthly" type="button" aria-pressed="false" disabled>Monthly prices</button>
@@ -75,13 +76,13 @@
       </div>
       <div class="filters">
         <label>State or UT<select id="state" disabled></select></label>
-        <label>Indicator<select id="metric" disabled></select></label>
+        <label hidden>Indicator<select id="metric" disabled></select></label>
         <label id="year-group" hidden>Year<select id="year"></select></label>
         <label><span id="period-label">Survey or fiscal year</span><select id="period" disabled></select></label>
       </div>
       <details id="more-controls" class="more-controls">
-        <summary>Area, survey and timeline options</summary>
-        <div class="settings-fields">
+        <summary>Timeline options</summary>
+        <div class="settings-fields" hidden>
           <label id="sector-group">Area<select id="sector" disabled></select></label>
           <label id="imputation-group">Free goods in spending<select id="imputation" disabled><option value="without">Exclude imputed value</option><option value="with">Include imputed value</option></select></label>
         </div>
@@ -98,6 +99,7 @@
       <p class="availability" id="availability" aria-live="polite" hidden></p>
     </section>
 
+    </div>
     <div id="comparison" class="report" tabindex="-1" aria-busy="true">
       <section class="detail" aria-labelledby="state-title">
         <header class="figure-head">
@@ -107,7 +109,8 @@
           </div>
           <div class="observation">
             <div><strong id="state-value">—</strong><span id="state-unit"></span></div>
-            <span id="state-status" class="status" hidden></span>
+            <span id="insight" role="status"></span>
+            <span id="state-status" class="sr" hidden></span>
           </div>
         </header>
         <div class="trend">
@@ -130,13 +133,19 @@
           <p id="chart-help" class="chart-hint">Move or drag to inspect the nearest recorded date. Release, tap or use the arrow keys to pin it, then apply it to the table and CSV.</p>
           <span id="chart-announcement" class="sr" role="status"></span>
         </div>
-        <aside class="observation-evidence" aria-labelledby="evidence-title">
+        <aside class="observation-evidence" aria-label="Rankings and data notes">
           <section id="nearby" aria-labelledby="nearby-title" hidden>
-            <h3 id="nearby-title">Nearby ranks</h3>
-            <p>Choose a row to compare on the chart.</p>
+            <h3 id="nearby-title">Compare by rank</h3>
+            <div id="rank-range" role="group" aria-label="Rank range">
+              <button type="button" aria-pressed="true" data-range="near">Nearby</button>
+              <button type="button" aria-pressed="false" data-range="high">Highest</button>
+              <button type="button" aria-pressed="false" data-range="low">Lowest</button>
+            </div>
+            <p>Choose a row to add or remove its trend.</p>
             <div id="nearby-list"></div>
           </section>
-          <div class="evidence-masthead"><h3 id="evidence-title">Data notes</h3></div>
+          <details class="data-notes">
+          <summary id="evidence-title">Data notes &amp; coverage</summary>
           <p id="snapshot-date" class="snapshot-date" hidden></p>
           <div id="state-evidence" class="state-evidence" aria-live="polite"></div>
           <p id="observation-date" class="snapshot-date" hidden></p>
@@ -144,6 +153,7 @@
           <p id="survey-latest" class="control-note" hidden>Latest published HCES round ends July 2024. Use the indicator menu for historical NSS rounds or newer price and economic data.</p>
           <details class="source-details"><summary>Sources and notes</summary><div id="details" class="provenance"></div></details>
           <details class="source-details"><summary>Coverage by period</summary><div id="coverage-periods" class="coverage-periods"></div></details>
+          </details>
           <a id="city-link" class="detail-link" href="#cities">Explore cities <span aria-hidden="true">↘</span></a>
         </aside>
       </section>
@@ -167,7 +177,7 @@
       </section>
     </div>
 
-    <section id="cities" class="surface cities" aria-labelledby="city-title" tabindex="-1">
+    <section id="cities" hidden class="surface cities" aria-labelledby="city-title" tabindex="-1">
       <div class="panel-head"><div><h2 id="city-title">City profiles</h2><p id="city-subtitle">Ranked by Census 2011 population.</p></div><button id="export-city" class="button quiet" type="button" disabled>City CSV</button></div>
       <div id="city-filters" class="city-filters" hidden>
         <label>State or union territory<select id="city-state" disabled></select></label>
@@ -198,24 +208,14 @@
       </div>
     </section>
 
-    <section id="business" class="surface business" aria-labelledby="business-title">
-      <div class="panel-head"><div><h2 id="business-title">Explore a fictional data workflow</h2><p>Illustration only. No actual market conclusions can be drawn from these fabricated values.</p></div></div>
-      <div class="business-grid">
-        <div><h3>Compare demand</h3><p>Compare invented example spending across the selected fictional observation periods.</p></div>
-        <div><h3>Plan staffing and prices</h3><p>The full research interface is designed for additional metrics; no wages, employment or prices are included here.</p></div>
-        <div><h3>Check an expansion site</h3><p>No startup, highway or other official observations are included in this demo.</p></div>
-        <div><h3>Track what changes</h3><p>Use the chart and export to explore the example interface, not to make forecasts or decisions.</p></div>
-      </div>
-      <div id="release-watch" class="release-watch" hidden></div>
-    </section>
-
     <section id="methodology" class="methods" aria-labelledby="method-title">
-      <h2 id="method-title">How to read the data</h2>
+      <h2 id="method-title"><span id="business">Reading the preview</span></h2>
+      <div id="release-watch" hidden></div>
       <dl>
-        <div><dt>Household spending</dt><dd>MoSPI reports spending by survey round and by rural or urban area. Historical NSS and recent HCES use different survey designs. The result for 2017–18 was withheld. The HCES imputed series adds the estimated value of selected goods received free through welfare programmes. <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=1591792&amp;lang=2&amp;reg=48" target="_blank" rel="noopener noreferrer">MoSPI statement on 2017–18</a></dd></div>
-        <div><dt>National PPP equivalent</dt><dd>The conversion applies India’s year-matched World Bank household consumption factor to state spending. It does not adjust for price differences between states or cities.</dd></div>
-        <div><dt>Monthly prices</dt><dd>CPI is a published price index. The 2012 and 2024 bases have their own timelines. Missing months and boundary changes appear as gaps.</dd></div>
-        <div><dt>City comparisons</dt><dd>Ranks use the 2011 Census population, identifying towns and urban agglomerations separately. The preview shows state-level figures as context for each city. City purchasing power estimates are unavailable.</dd></div>
+        <div><dt>What do the figures mean?</dt><dd>All 72 values are invented to demonstrate the interface. The rupee symbol illustrates formatting. No survey data or purchasing power estimates are included.</dd></div>
+        <div><dt>How are ranks calculated?</dt><dd>Values run from highest to lowest for the selected period. Equal values share a rank. Searching or filtering the table keeps the original ranks.</dd></div>
+        <div><dt>How can I compare areas?</dt><dd>Choose a second area from the chart menu or select a rank. The difference compares the two areas in the selected year. With one area selected, it shows change from the previous year when available.</dd></div>
+        <div><dt>What can I export?</dt><dd>Choose CSV to download the current selection, a pair, the visible rows or all 72 values. Apply a date from the chart to update the table and exports.</dd></div>
       </dl>
     </section>
     <footer>Synthetic demonstration only. Not official statistics, a purchasing-power comparison, or market evidence.<br>Created by Jeet Tiwari · <a href="https://jeet-tiwari-portfolio.pages.dev/">Creator portfolio</a> · <a href="https://github.com/JeetTiwari2107/india-ppp-report">GitHub repository</a></footer>

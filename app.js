@@ -170,12 +170,13 @@ function syncMetric(keepPeriod) {
   state.sector = options($("sector"), spec.sectors.map((sector) => [sector, area[sector]]), wantedSector);
   $("sector-group").hidden = spec.sectors.length === 1 && spec.sectors[0] === "n/a";
   $("imputation-group").hidden = !spec.imputation;
+  document.querySelector(".settings-fields").hidden = spec.sectors.length < 2 && !spec.imputation;
   $("imputation").value = state.imputation;
   const lastPeriod = spec.periods.at(-1);
   if (!keepPeriod || !spec.periods.includes(state.period)) state.period = lastPeriod;
   const monthly = state.cadence === "monthly";
   $("year-group").hidden = !monthly;
-  $("period-label").textContent = monthly ? "Month" : /^\d{4}$/.test(lastPeriod) ? "Calendar year" :
+  $("period-label").textContent = catalogue.scope === "synthetic-demo" ? "Period" : monthly ? "Month" : /^\d{4}$/.test(lastPeriod) ? "Calendar year" :
     ["income", "output", "highways"].includes(state.metric) ? "Fiscal year" : "Survey round";
   $("metric-note").textContent = spec.note;
   syncGeographies();
@@ -327,10 +328,10 @@ function renderRankings(rankings) {
     const selected = geo === state.geo;
     const percent = value == null ? 0 : Math.min(100, Math.abs(value) / max * 100);
     return '<tr class="state-row' + (selected ? ' selected' : '') + '"><td class="rank-num">' +
-      (rankings.ranked.get(geo) ?? "—") + '</td><td><button type="button" data-geo="' + escapeHtml(geo) +
+      (rankings.ranked.get(geo) ?? "—") + '</td><td><div class="rank-track"><button type="button" data-geo="' + escapeHtml(geo) +
       '" aria-pressed="' + selected + '">' + escapeHtml(label) + '</button>' +
       (value == null || state.metric === "real" ? "" : '<svg class="mini-bar" aria-hidden="true"><rect class="track" width="100%" height="4" rx="2"/><rect class="fill" width="' +
-      percent.toFixed(1) + '%" height="4" rx="2"/></svg>') + '</td><td class="cell-amount">' +
+      percent.toFixed(1) + '%" height="4" rx="2"/></svg>') + '</div></td><td class="cell-amount">' +
       escapeHtml(format(value, state.metric)) + "</td></tr>";
   }).join("") : '<tr><td colspan="3" class="placeholder">No matching states or territories.</td></tr>';
 }
@@ -365,7 +366,10 @@ function renderNearby(ranks) {
   const list = $("nearby-list");
   list.replaceChildren();
   if ($("nearby").hidden) return;
-  const start = Math.max(0, Math.min(index - 2, ids.length - 5));
+  const range = $("rank-range").querySelector('[aria-pressed="true"]').dataset.range;
+  const last = Math.max(0, ids.length - 5);
+  const start = range === "high" ? 0 : range === "low" ? last : Math.max(0, Math.min(index - 2, last));
+  const peak = observation(ids[0]).value;
   for (const id of ids.slice(start, start + 5)) {
     const row = document.createElement("button");
     row.type = "button";
@@ -380,6 +384,13 @@ function renderNearby(ranks) {
       const cell = document.createElement("span");
       cell.textContent = part;
       row.append(cell);
+    }
+    if (peak > 0 && observation(id).value >= 0) {
+      const bar = document.createElement("progress");
+      bar.setAttribute("aria-hidden", "true");
+      bar.max = peak;
+      bar.value = observation(id).value;
+      row.append(bar);
     }
     list.append(row);
   }
@@ -416,6 +427,15 @@ function renderState(ranks) {
     ? "Final status unconfirmed" : release === "final" ? "Official · final" : (record?.meta.data_type || "");
   const previousPeriod = getSpec().periods[getSpec().periods.indexOf(state.period) - 1];
   const previous = previousPeriod ? observation(state.geo, previousPeriod) : undefined;
+  const reference = peer || previous;
+  const insight = $("insight");
+  insight.textContent = "";
+  if (record && reference) {
+    const difference = record.value - reference.value;
+    const comparison = peer ? placeName(state.peer) : formattedPeriod(previousPeriod);
+    insight.textContent = difference === 0 ? "Same as " + comparison :
+      format(Math.abs(difference), state.metric) + (difference > 0 ? " above " : " below ") + comparison;
+  }
   const historicalChange = $("historical-change");
   historicalChange.hidden = !["startups", "highways", "output"].includes(state.metric) || !record || !previous;
   if (!historicalChange.hidden) {
@@ -447,7 +467,7 @@ function renderState(ranks) {
     $("details").insertAdjacentHTML("beforeend", "<p><strong>" + escapeHtml(placeName(state.peer)) +
       "</strong><br>" + escapeHtml(peer.meta.vintage) + "<br>" + sourceLinks(peer.meta.links) + "</p>");
   }
-  $("city-link").hidden = !Object.hasOwn(catalogue.geographies, state.geo);
+  $("city-link").hidden = !catalogue.localCities || !Object.hasOwn(catalogue.geographies, state.geo);
   $("city-link").textContent = "See " + name + " cities ↘";
   renderEvidence();
   renderChart();
@@ -688,7 +708,7 @@ function render(focusTarget = "") {
   renderState(ranks.ranked);
   renderCities();
   renderOutlook();
-  $("survey-latest").hidden = !["mpce", "ppp"].includes(state.metric);
+  $("survey-latest").hidden = catalogue.scope === "synthetic-demo" || !["mpce", "ppp"].includes(state.metric);
   if (focusTarget) document.querySelector(focusTarget)?.focus();
 }
 
@@ -914,6 +934,14 @@ function bind() {
   });
   $("city-peer").addEventListener("change", (event) => { state.cityPeerRank = event.target.value; renderCities(); });
   $("outlook-state").addEventListener("change", (event) => chooseState(event.target.value));
+  $("rank-range").addEventListener("click", (event) => {
+    const option = event.target.closest("button[data-range]");
+    if (!option || !dataset) return;
+    for (const button of $("rank-range").children) {
+      button.setAttribute("aria-pressed", String(button === option));
+    }
+    renderNearby(getRankings().ranked);
+  });
   $("nearby-list").addEventListener("click", (event) => {
     const row = event.target.closest("button[data-compare]");
     if (!row || row.disabled || !dataset || $("comparison").getAttribute("aria-busy") === "true") return;
@@ -963,7 +991,7 @@ function bind() {
   });
   function syncNavigation() {
     const hash = location.hash;
-    const section = hash === "#rankings" ? "#comparison" :
+    const section = hash === "#comparison" ? "#overview" :
       hash === "#main" || !hash ? "#overview" : hash;
     for (const item of document.querySelectorAll(".rail nav a")) {
       const active = item.getAttribute("href") === section;
@@ -1012,6 +1040,9 @@ async function start() {
       $(cadence).disabled = !catalogue.metrics.some((metric) => metric.cadence === cadence);
     }
     performance.mark("atlas-state-controls");
+    $("cities-nav").hidden = $("cities").hidden = !catalogue.localCities;
+    $("metric").parentElement.hidden = catalogue.metrics.length < 2;
+    document.querySelector(".selector-head").hidden = $("monthly").disabled;
     if (catalogue.localCities) {
       loadOnView("cities", "local-cities", (cities) => {
         cityData = cities;
