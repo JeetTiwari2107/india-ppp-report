@@ -1,9 +1,12 @@
 /* Static snapshot validation and short-lived, in-memory request sharing. */
 const AtlasData = (() => {
+  // This public preview accepts one reviewed fixture. Update the pin only
+  // alongside a reviewed fixture change. The manifest cannot authenticate itself.
+  const previewDigest = "7f66dd23360e8a7a747e8270888e8b0b9164e22a6268b0ecba598ee1645bc357";
   let catalogue;
   const cache = new Map();
 
-  async function read(path) {
+  async function read(path, digest) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
@@ -11,7 +14,12 @@ const AtlasData = (() => {
       if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
         throw new Error("Data response unavailable");
       }
-      return await response.json();
+      if (!digest) return await response.json();
+      const bytes = await response.arrayBuffer();
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      const actual = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+      if (actual !== digest) throw new Error("Snapshot mismatch");
+      return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     } finally {
       clearTimeout(timeout);
     }
@@ -37,10 +45,11 @@ const AtlasData = (() => {
   }
 
   async function open() {
-    const packet = await read("data/bootstrap.json");
+    const packet = await read("data/bootstrap.json", previewDigest);
     const manifest = packet?.catalogue;
     const first = manifest?.metrics?.find(({ id }) => id === "mpce");
-    if (manifest?.schema_version !== 1 || !/^[a-f0-9]{64}$/.test(manifest.build_id) ||
+    if (manifest?.scope !== "synthetic-demo" || packet.firstMetric?.points?.length !== 72 ||
+        manifest.schema_version !== 1 || !/^[a-f0-9]{64}$/.test(manifest.build_id) ||
         Object.keys(manifest.geographies || {}).length !== 36 || !first || !manifest.chunks ||
         manifest.default_selection?.metric !== first.id) {
       throw new Error("Unknown dashboard snapshot");

@@ -38,6 +38,7 @@ function formattedPeriod(period) {
 function format(value, metric, formatter = number) {
   if (value == null) return "—";
   const string = formatter.format(value);
+  if (catalogue?.scope === "synthetic-demo") return string;
   if (["real","labour","employment","unemployment"].includes(metric)) return string + "%";
   if (["mpce","nss","income","output","earnings"].includes(metric)) return "₹" + string;
   if (metric === "ppp") return "Int$ " + string;
@@ -1075,7 +1076,7 @@ async function start() {
   } catch {
     $("comparison").setAttribute("aria-busy", "false");
     $("scope-tag").textContent = "Data unavailable";
-    showError("The dashboard could not load its catalogue. Start it with the repository’s preview command.");
+    showError("Preview unavailable. The synthetic data could not be loaded or verified. Reload from the original preview.");
   }
 }
 
